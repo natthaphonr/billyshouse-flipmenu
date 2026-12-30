@@ -37,6 +37,22 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+    .zoom-layer {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+      transition: transform 0.22s ease;
+      will-change: transform;
+    }
+    .zoom-layer.is-panning {
+      transition: none;
+      cursor: grabbing;
     }
     .book-frame {
       width: 100%;
@@ -92,7 +108,7 @@
       font-size: clamp(1rem, 2.2vw, 1.3rem);
     }
 
-    /* 5 ปุ่มไอคอน Universal Design คงที่ตลอดเวลา */
+    /* แถบไอคอน 6 ปุ่ม Universal Design: Prev, Next | Zoom-, Zoom+ | Home, Download */
     .floating-dock {
       position: fixed;
       left: 50%;
@@ -101,15 +117,15 @@
       z-index: 999;
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
+      gap: 4px;
+      padding: 6px 8px;
       border-radius: 999px;
       background: rgba(255, 253, 249, 0.94);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       box-shadow: 0 10px 26px rgba(31, 36, 33, 0.16);
-      max-width: calc(100vw - 16px);
+      max-width: calc(100vw - 12px);
     }
     .icon-btn {
       width: 34px;
@@ -144,10 +160,6 @@
     .icon-btn.primary:hover:not(:disabled) {
       background: #28a672;
     }
-    .icon-btn.danger:hover {
-      background: #fbeae7;
-      color: #b83b2a;
-    }
     .icon-btn svg {
       width: 17px;
       height: 17px;
@@ -162,29 +174,47 @@
       height: 18px;
       background: var(--border);
       flex: 0 0 1px;
+      margin: 0 2px;
+    }
+    .zoom-badge {
+      font-family: 'Google Sans', system-ui, -apple-system, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--muted);
+      padding: 0 3px;
+      min-width: 36px;
+      text-align: center;
+      display: none;
+      user-select: none;
+    }
+    .zoom-badge.visible {
+      display: inline-block;
     }
   </style>
 </head>
 <body>
   <div class="stage" id="stage">
-    <div class="book-frame">
-      <div id="book">
-        <div class="page"><img src="page-1.jpg" alt="หน้า 1 ปกหน้า Billy's house menu" /></div>
-        <div class="page"><img src="page-2.jpg" alt="หน้า 2 ประโยชน์ดีๆ ใน 1 ถ้วย" /></div>
-        <div class="page"><img src="page-3.jpg" alt="หน้า 3 เมนูภาษาไทย" /></div>
-        <div class="page"><img src="page-4.jpg" alt="หน้า 4 เมนูภาษาอังกฤษ" /></div>
-        <div class="page"><img src="page-5.jpg" alt="หน้า 5 QR Code LINE" /></div>
-        <div class="page">
-          <div class="blank-back">
-            <strong>Billy's house</strong>
-            <span>good food &amp; good mood</span>
-            <small>Thank you for ordering</small>
+    <div class="zoom-layer" id="zoomLayer">
+      <div class="book-frame">
+        <div id="book">
+          <div class="page"><img src="page-1.jpg" alt="หน้า 1 ปกหน้า Billy's house menu" /></div>
+          <div class="page"><img src="page-2.jpg" alt="หน้า 2 ประโยชน์ดีๆ ใน 1 ถ้วย" /></div>
+          <div class="page"><img src="page-3.jpg" alt="หน้า 3 เมนูภาษาไทย" /></div>
+          <div class="page"><img src="page-4.jpg" alt="หน้า 4 เมนูภาษาอังกฤษ" /></div>
+          <div class="page"><img src="page-5.jpg" alt="หน้า 5 QR Code LINE" /></div>
+          <div class="page">
+            <div class="blank-back">
+              <strong>Billy's house</strong>
+              <span>good food &amp; good mood</span>
+              <small>Thank you for ordering</small>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- เรียงตามหลัก UI/UX: [Prev] [Next] | [Zoom -] [Zoom +] | [Home] [Download] -->
   <nav class="floating-dock" aria-label="เมนูควบคุมเล่ม">
     <button id="prevBtn" class="icon-btn" type="button" title="หน้าก่อนหน้า (Prev)" aria-label="หน้าก่อนหน้า">
       <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6" /></svg>
@@ -192,7 +222,27 @@
     <button id="nextBtn" class="icon-btn primary" type="button" title="หน้าถัดไป (Next)" aria-label="หน้าถัดไป">
       <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6" /></svg>
     </button>
+
     <span class="dock-sep" aria-hidden="true"></span>
+
+    <button id="zoomOutBtn" class="icon-btn" type="button" title="ย่อ (Zoom Out)" aria-label="ย่อ">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.35-4.35" />
+        <path d="M8 11h6" />
+      </svg>
+    </button>
+    <span id="zoomBadge" class="zoom-badge" aria-live="polite">100%</span>
+    <button id="zoomInBtn" class="icon-btn" type="button" title="ขยาย (Zoom In)" aria-label="ขยาย">
+      <svg viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M21 21l-4.35-4.35" />
+        <path d="M11 8v6M8 11h6" />
+      </svg>
+    </button>
+
+    <span class="dock-sep" aria-hidden="true"></span>
+
     <button id="homeBtn" class="icon-btn" type="button" title="หน้าแรก (Home)" aria-label="กลับไปหน้าแรก">
       <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" /></svg>
     </button>
@@ -203,13 +253,6 @@
         <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
       </svg>
     </a>
-    <button id="exitBtn" class="icon-btn danger" type="button" title="ปิดหน้าเมนู (Exit)" aria-label="ปิดหน้าเมนู">
-      <svg viewBox="0 0 24 24">
-        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-        <path d="M16 17l5-5-5-5" />
-        <path d="M21 12H9" />
-      </svg>
-    </button>
   </nav>
 
   <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
@@ -217,11 +260,84 @@
     const totalPages = 6;
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
+    const zoomOutBtn = document.getElementById('zoomOutBtn');
+    const zoomInBtn = document.getElementById('zoomInBtn');
+    const zoomBadge = document.getElementById('zoomBadge');
     const homeBtn = document.getElementById('homeBtn');
-    const exitBtn = document.getElementById('exitBtn');
     const stage = document.getElementById('stage');
+    const zoomLayer = document.getElementById('zoomLayer');
 
     let pageFlip = null;
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    const minZoom = 1;
+    const maxZoom = 2.5;
+    const zoomStep = 0.25;
+
+    function applyZoom() {
+      if (zoom <= 1) {
+        zoom = 1;
+        panX = 0;
+        panY = 0;
+      }
+      const maxPanX = (stage.clientWidth * (zoom - 1)) / 2;
+      const maxPanY = (stage.clientHeight * (zoom - 1)) / 2;
+      panX = Math.max(-maxPanX, Math.min(maxPanX, panX));
+      panY = Math.max(-maxPanY, Math.min(maxPanY, panY));
+
+      zoomLayer.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      zoomOutBtn.disabled = zoom <= minZoom;
+      zoomInBtn.disabled = zoom >= maxZoom;
+
+      if (zoom > 1) {
+        zoomBadge.textContent = `${Math.round(zoom * 100)}%`;
+        zoomBadge.classList.add('visible');
+      } else {
+        zoomBadge.classList.remove('visible');
+      }
+    }
+
+    function resetZoom() {
+      zoom = 1;
+      panX = 0;
+      panY = 0;
+      applyZoom();
+    }
+
+    // ลากเลื่อนดูหน้าเมนูได้เมื่อซูมเกิน 100%
+    let isPanning = false;
+    let startX = 0;
+    let startY = 0;
+    let origX = 0;
+    let origY = 0;
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (zoom <= 1 || e.target.closest('.floating-dock')) return;
+      isPanning = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = panX;
+      origY = panY;
+      zoomLayer.classList.add('is-panning');
+      stage.setPointerCapture(e.pointerId);
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!isPanning) return;
+      panX = origX + (e.clientX - startX);
+      panY = origY + (e.clientY - startY);
+      applyZoom();
+    });
+
+    function endPan(e) {
+      if (!isPanning) return;
+      isPanning = false;
+      zoomLayer.classList.remove('is-panning');
+      try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+    }
+    stage.addEventListener('pointerup', endPan);
+    stage.addEventListener('pointercancel', endPan);
 
     function getLayoutConfig() {
       const vw = window.innerWidth;
@@ -278,6 +394,7 @@
       pageFlip.loadFromHTML(document.querySelectorAll('#book .page'));
       pageFlip.on('flip', updateUI);
       updateUI();
+      applyZoom();
     }
 
     function updateUI() {
@@ -288,16 +405,25 @@
       nextBtn.disabled = idx >= (isPortrait ? totalPages - 1 : totalPages - 2);
     }
 
-    prevBtn.addEventListener('click', () => pageFlip && pageFlip.flipPrev());
-    nextBtn.addEventListener('click', () => pageFlip && pageFlip.flipNext());
-    homeBtn.addEventListener('click', () => pageFlip && pageFlip.turnToPage(0));
-
-    exitBtn.addEventListener('click', () => {
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.close();
-      }
+    prevBtn.addEventListener('click', () => {
+      resetZoom();
+      pageFlip && pageFlip.flipPrev();
+    });
+    nextBtn.addEventListener('click', () => {
+      resetZoom();
+      pageFlip && pageFlip.flipNext();
+    });
+    homeBtn.addEventListener('click', () => {
+      resetZoom();
+      pageFlip && pageFlip.turnToPage(0);
+    });
+    zoomInBtn.addEventListener('click', () => {
+      zoom = Math.min(maxZoom, +(zoom + zoomStep).toFixed(2));
+      applyZoom();
+    });
+    zoomOutBtn.addEventListener('click', () => {
+      zoom = Math.max(minZoom, +(zoom - zoomStep).toFixed(2));
+      applyZoom();
     });
 
     let resizeTimer;
@@ -305,6 +431,7 @@
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (!pageFlip) return;
+        resetZoom();
         const current = pageFlip.getCurrentPageIndex();
         const cfg = getLayoutConfig();
         pageFlip.update({
