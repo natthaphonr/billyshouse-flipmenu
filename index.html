@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Billy's house — Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Thai:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f7f4ee;
+      --paper: #ffffff;
+      --ink: #1f2421;
+      --muted: #5f6862;
+      --green: #33bf86;
+      --accent: #ba9a71;
+      --border: #e6dfd3;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #ffffff 0%, var(--bg) 72%);
+      color: var(--ink);
+      font-family: 'Space Grotesk', 'Google Sans Thai', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+    body {
+      padding: clamp(10px, 2.2vh, 22px) clamp(10px, 2.5vw, 24px);
+      gap: clamp(10px, 1.8vh, 16px);
+    }
+    .topbar {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .brand strong { font-size: clamp(0.95rem, 2.2vw, 1.15rem); }
+    .brand span { color: var(--accent); font-size: clamp(0.78rem, 1.8vw, 0.9rem); }
+    .page-indicator {
+      font-size: clamp(0.75rem, 1.8vw, 0.85rem);
+      color: var(--muted);
+      background: var(--paper);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    /* พื้นที่หนังสือปรับขนาดอัตโนมัติ (Auto-scale ตามทั้งกว้างและสูงของแต่ละอุปกรณ์) */
+    .stage {
+      width: 100%;
+      max-width: 1100px;
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+    .book-frame {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .page {
+      background: var(--paper);
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(31, 36, 33, 0.16);
+      position: relative;
+    }
+    /* เงาสันเล่มและขอบกระดาษให้ดูเป็นเล่มจริง */
+    .page.--left::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.16) 100%);
+    }
+    .page.--right::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(270deg, rgba(0,0,0,0.02) 0%, rgba(0,0,0,0) 72%, rgba(0,0,0,0.16) 100%);
+    }
+    .page img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .blank-back {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #faf7f2 0%, #efe9de 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      gap: 6px;
+    }
+    .blank-back strong {
+      color: var(--green);
+      font-size: clamp(1rem, 2.2vw, 1.3rem);
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      padding: clamp(7px, 1.2vh, 10px) clamp(14px, 3vw, 20px);
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: clamp(0.82rem, 2vw, 0.92rem);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #fff;
+    }
+    .hint {
+      font-size: clamp(0.72rem, 1.6vw, 0.8rem);
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <strong>Billy's house</strong>
+      <span>good food &amp; good mood</span>
+    </div>
+    <div class="page-indicator" id="pageIndicator">หน้า 1 (ปกหน้า)</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="book-frame">
+      <div id="book">
+        <!-- 6 หน้า (หน้า-หลังคู่ครบเล่ม 3 แผ่น: 1-ปก, 2-3, 4-5, 6-ปกหลัง) -->
+        <div class="page"><img src="page-1.jpg" alt="หน้า 1 ปกหน้า Billy's house menu" /></div>
+        <div class="page"><img src="page-2.jpg" alt="หน้า 2 ประโยชน์ดีๆ ใน 1 ถ้วย" /></div>
+        <div class="page"><img src="page-3.jpg" alt="หน้า 3 เมนูภาษาไทย" /></div>
+        <div class="page"><img src="page-4.jpg" alt="หน้า 4 เมนูภาษาอังกฤษ" /></div>
+        <div class="page"><img src="page-5.jpg" alt="หน้า 5 QR Code LINE" /></div>
+        <div class="page">
+          <div class="blank-back">
+            <strong>Billy's house</strong>
+            <span>good food &amp; good mood</span>
+            <small>Thank you for ordering</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="prevBtn" type="button">← พลิกกลับ</button>
+    <button id="nextBtn" class="primary" type="button">พลิกหน้าถัดไป →</button>
+  </div>
+  <div class="hint">ลากมุมกระดาษเพื่อค่อย ๆ พลิก หรือกดปุ่มด้านล่าง</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
+  <script>
+    const totalPages = 6;
+    const indicator = document.getElementById('pageIndicator');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const stage = document.getElementById('stage');
+
+    let pageFlip = null;
+
+    function getLayoutConfig() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const availH = Math.max(300, Math.min(stage.clientHeight || vh * 0.76, vh - 160));
+      const availW = Math.max(260, stage.clientWidth || vw - 24);
+      const isMobile = vw < 700;
+      const ratio = 9 / 16; // สัดส่วนภาพจริง (กว้าง / สูง)
+
+      let pageH = availH;
+      let pageW = pageH * ratio;
+
+      if (isMobile) {
+        if (pageW > availW) {
+          pageW = availW;
+          pageH = pageW / ratio;
+        }
+      } else {
+        // จอแท็บเล็ต/คอมฯ แสดงหน้าคู่ (กว้าง 2 เท่า)
+        if (pageW * 2 > availW) {
+          pageW = availW / 2;
+          pageH = pageW / ratio;
+        }
+      }
+
+      return {
+        width: Math.round(pageW),
+        height: Math.round(pageH),
+        usePortrait: isMobile
+      };
+    }
+
+    function initBook() {
+      const bookEl = document.getElementById('book');
+      const cfg = getLayoutConfig();
+
+      pageFlip = new St.PageFlip(bookEl, {
+        width: cfg.width,
+        height: cfg.height,
+        size: 'fixed',
+        minWidth: 160,
+        maxWidth: 600,
+        minHeight: 280,
+        maxHeight: 1060,
+        showCover: false,       // ให้ปกหน้า-หลังโค้งงอและพลิกนุ่มเหมือนกระดาษจริงทุกแผ่น
+        usePortrait: cfg.usePortrait,
+        flippingTime: 1150,     // ค่อย ๆ เปิดช้าลงและสมูทเหมือนหนังสือจริง
+        drawShadow: true,
+        maxShadowOpacity: 0.45,
+        showPageCorners: true,  // แสดงมุมกระดาษเมื่อเอาเมาส์ชี้/แตะ
+        swipeDistance: 25,
+        mobileScrollSupport: false
+      });
+
+      pageFlip.loadFromHTML(document.querySelectorAll('#book .page'));
+      pageFlip.on('flip', updateUI);
+      updateUI();
+    }
+
+    function updateUI() {
+      if (!pageFlip) return;
+      const idx = pageFlip.getCurrentPageIndex();
+      const isPortrait = getLayoutConfig().usePortrait;
+
+      if (isPortrait) {
+        indicator.textContent = idx === 5 ? 'ปกหลัง' : `หน้า ${idx + 1} / 5`;
+      } else {
+        const right = Math.min(totalPages, idx + 2);
+        if (idx === 0) indicator.textContent = 'หน้า 1 – 2';
+        else if (idx === 2) indicator.textContent = 'หน้า 3 – 4';
+        else if (idx >= 4) indicator.textContent = 'หน้า 5 – ปกหลัง';
+        else indicator.textContent = `หน้า ${idx + 1} – ${right}`;
+      }
+
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx >= (isPortrait ? totalPages - 1 : totalPages - 2);
+    }
+
+    prevBtn.addEventListener('click', () => pageFlip && pageFlip.flipPrev());
+    nextBtn.addEventListener('click', () => pageFlip && pageFlip.flipNext());
+
+    // ปรับขนาดอัตโนมัติเมื่อหมุนจอหรือย่อ/ขยายหน้าต่างเบราว์เซอร์
+    let resizeTimer;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (!pageFlip) return;
+        const current = pageFlip.getCurrentPageIndex();
+        const cfg = getLayoutConfig();
+        pageFlip.update({
+          width: cfg.width,
+          height: cfg.height,
+          usePortrait: cfg.usePortrait
+        });
+        pageFlip.turnToPage(current);
+        updateUI();
+      }, 180);
+    });
+
+    initBook();
+  </script>
+</body>
+</html>
